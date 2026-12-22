@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가시관의 고해 소개</title>
+<meta name="description" content="플레이어의 습관을 분석해 다음 전투의 전술을 바꾸는 2D 도트 보스 러시 웹 게임. 부경대학교 Advanced AI Agent Training Program Team 02.">
+<meta property="og:title" content="가시관의 고해">
+<meta property="og:description" content="싸울수록 나를 배우는 보스와 겨루는 2D 도트 보스 러시 웹 게임">
+<meta property="og:image" content="assets/hero.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Nanum+Myeongjo:wght@800&display=swap">
+<style>
+:root{color-scheme:dark;--night:#09070c;--wine:#4a0c18;--wine-d:#2c0810;--blood:#d8343a;--gold:#e6c965;--bone:#efe4cb;--dim:#c2b39a;--line:#5d2a30;
+  --serif:"Nanum Myeongjo","Batang","AppleMyungjo",serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--night);color:var(--bone);font:16px/1.7 "IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:800;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,60px)}
+h2{font-size:clamp(28px,3.4vw,42px)}
+h3{font-size:22px}
+p{margin:0;max-width:62ch}
+a{color:var(--gold)}
+img{display:block;max-width:100%;height:auto}
+.px{image-rendering:pixelated}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.in{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px)}
+.band{padding-block:clamp(52px,7vw,96px)}
+.lead{color:var(--dim);margin-top:14px;font-size:17px}
+
+/* 첫 화면 */
+.hero{position:relative;overflow:hidden}
+.hero .pic{position:absolute;inset:0 0 0 auto;width:72%;-webkit-mask:linear-gradient(90deg,transparent,#000 26%);mask:linear-gradient(90deg,transparent,#000 26%)}
+.hero .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.hero .in{position:relative;display:flex;flex-direction:column;min-height:min(46vw,660px)}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;padding-block:16px}
+nav a{color:var(--bone);text-decoration:none;font-size:15px;padding:10px 0;text-shadow:0 1px 4px #000}
+nav a:hover{color:var(--gold)}
+.pitch{margin-block:auto;padding-bottom:36px;width:min(100%,440px)}
+.pitch p{margin-top:18px;font-size:18px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;font-weight:600;text-decoration:none;background:var(--blood);color:#fff}
+.btn:hover{background:#b8232c}
+.btn.two{background:#1b1016;color:var(--gold);box-shadow:inset 0 0 0 1px #8a6a2a}
+.btn.two:hover{background:#321019}
+.cloth{height:84px;background:url(assets/cloth.png) 50% 0/960px 84px repeat-x;image-rendering:pixelated}
+
+/* 보스 */
+.boss{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center}
+.boss+.boss{margin-top:clamp(48px,7vw,96px)}
+.boss.flip>:first-child{order:2}
+.boss.flip{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.boss p{margin-top:12px}
+.by{color:var(--gold);font-family:var(--serif)}
+.boss ul{margin:18px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.boss li{padding:9px 0;border-bottom:1px solid var(--line)}
+.boss li b{color:var(--gold);font-weight:600;margin-right:8px}
+figure{margin:0}
+figure img{width:100%}
+figcaption{margin-top:8px;font-size:14px;color:var(--dim)}
+.pair{display:grid;gap:20px}
+
+/* 적응 */
+.wine{background:linear-gradient(var(--wine),var(--wine-d))}
+.wine .lead{color:#e3cdbb}
+.flow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-top:36px;background:#14070c}
+.flow>div{padding:26px clamp(18px,2.4vw,32px)}
+.flow>div+div{border-left:1px solid var(--line)}
+.flow p{margin-top:8px;font-size:15px;color:#dccab4}
+.m{margin-top:16px;font-size:15px}
+.m span{display:flex;justify-content:space-between;gap:12px}
+.m i{display:block;height:8px;margin-top:5px;background:linear-gradient(var(--c,#b8963a) 0 0) 0/var(--w) 100% no-repeat #351820}
+.flow .say{margin-top:20px;font-family:var(--serif);font-size:19px;line-height:1.5;color:var(--gold)}
+table{width:100%;border-collapse:collapse;margin-top:40px}
+th,td{text-align:left;vertical-align:top;padding:13px 16px 13px 0;border-bottom:1px solid #7a2c38}
+thead th{font-family:var(--serif);font-size:18px;color:var(--gold)}
+tbody th{font-weight:600;width:30%}
+
+/* 조작 */
+.moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:36px;background:var(--line);border:1px solid var(--line)}
+.moves>div{background:#120c13;padding:14px 12px 20px;text-align:center}
+.spr{width:112px;height:112px;margin:0 auto;background:url(assets/moves.png) 0 calc(var(--r)*-112px)/1792px 784px;image-rendering:pixelated;animation:mv var(--t) steps(var(--n)) infinite}
+@keyframes mv{to{background-position-x:calc(var(--n)*-112px)}}
+kbd{display:inline-block;font:600 14px/1 inherit;font-family:inherit;padding:7px 9px;margin:0 2px;background:#2b1a20;border-bottom:3px solid #6b4a24;color:var(--bone)}
+.moves b{display:block;margin:8px 0 10px}
+.moves small{display:block;margin-top:10px;font-size:14px;color:var(--dim)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:44px}
+.signs>div{display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:start}
+.signs p{font-size:15px;color:var(--dim);margin-top:4px}
+
+/* 실행 */
+.run{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px)}
+.run ol{margin:16px 0 0;padding-left:1.3em}
+.run li+li{margin-top:8px}
+.run p{margin-top:14px}
+code{font-family:Consolas,Menlo,monospace;font-size:.93em;color:var(--gold);overflow-wrap:anywhere}
+footer{background:#050407;color:var(--dim);font-size:14px;padding-block:30px 40px}
+footer p+p{margin-top:6px}
+
+@media(max-width:860px){
+  .hero .pic{position:static;width:100%;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+  .hero .in{min-height:0;display:contents}
+  .hero{display:flex;flex-direction:column}
+  nav{order:-1;padding-inline:max(5vw,18px)}
+  .pitch{width:auto;margin:0;padding:12px max(5vw,18px) 40px}
+  .boss,.boss.flip,.flow,.run{grid-template-columns:minmax(0,1fr)}
+  .boss.flip>:first-child{order:0}
+  .flow>div+div{border-left:0;border-top:1px solid var(--line)}
+  .moves{grid-template-columns:1fr 1fr}
+  .signs{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  thead{display:none}
+  tr{display:block;padding:14px 0;border-bottom:1px solid #7a2c38}
+  tbody th,td{display:block;width:auto;border:0;padding:2px 0}
+  td::before{content:attr(data-l) " ";color:var(--gold);font-weight:600}
+}
+@media(prefers-reduced-motion:reduce){.spr{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="pic"><img src="assets/hero.png" width="1280" height="720" alt="붉은 장미창 앞에서 거대한 흑기사가 칼끝을 겨누고, 고깔 투구를 쓴 작은 기사가 칼을 세워 막아서는 게임 화면"></div>
+  <div class="in">
+    <nav aria-label="페이지 안내"><a href="#boss">두 심판자</a><a href="#acp">습관을 배우는 보스</a><a href="#keys">조작법</a><a href="#run">실행 방법</a></nav>
+    <div class="pitch">
+      <h1>가시관의 고해</h1>
+      <p>내가 싸운 방식을 기억했다가 다음 전투의 전술을 바꾸는 보스. 그 둘을 차례로 넘어서는 2D 도트 액션 게임입니다.</p>
+      <div class="go"><a class="btn" href="game.html">게임 시작</a><a class="btn two" href="game.html#tutorial">수련장에서 연습</a></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="boss"><div class="in">
+  <div class="boss">
+    <figure>
+      <picture><source media="(prefers-reduced-motion:reduce)" srcset="assets/bishop-still.webp"><img class="px" src="assets/bishop.webp" width="640" height="360" loading="lazy" alt="대주교가 지팡이를 내려찍자 기사가 패링하고 반격하는 장면"></picture>
+      <figcaption>내려찍기를 패링하고 반격하는 장면</figcaption>
+    </figure>
+    <div>
+      <h2>무덤의 대주교</h2>
+      <p class="by">제 무덤을 짊어진 자</p>
+      <p>수많은 손이 떠받친 채 기어 오는 첫 번째 심판자입니다. 넓은 지팡이와 마법으로 자리를 빼앗습니다.</p>
+      <ul>
+        <li><b>근거리</b>내려찍기, 전방 휩쓸기, 후방 휩쓸기</li>
+        <li><b>원거리</b>번개 기둥, 투사체, 지면 융기</li>
+        <li><b>공중</b>뛰어오르면 떨어지는 대공 번개</li>
+      </ul>
+    </div>
+  </div>
+  <div class="boss flip">
+    <div class="pair">
+      <figure>
+        <picture><source media="(prefers-reduced-motion:reduce)" srcset="assets/dash-still.webp"><img class="px" src="assets/dash.webp" width="640" height="360" loading="lazy" alt="흑기사가 질주하며 베는 순간 기사가 대시로 엇갈려 지나가는 장면"></picture>
+        <figcaption>질주 가르기를 대시로 엇갈려 피하는 장면</figcaption>
+      </figure>
+      <figure>
+        <picture><source media="(prefers-reduced-motion:reduce)" srcset="assets/counter-still.webp"><img class="px" src="assets/counter.webp" width="640" height="360" loading="lazy" alt="흑기사가 기사의 칼을 튕겨 내고 찌르자 기사가 다시 패링하는 장면"></picture>
+        <figcaption>받아치기에 튕긴 뒤, 그 반격을 다시 패링하는 장면</figcaption>
+      </figure>
+    </div>
+    <div>
+      <h2>가시관의 심판자</h2>
+      <p class="by">참회를 저버린 흑기사</p>
+      <p>원거리 공격 없이 칼 한 자루로 싸웁니다. 주인공처럼 대시하고, 막고, 패링합니다. 한 번 받아쳐서는 무너지지 않으니 이어서 두 번 받아쳐야 합니다.</p>
+      <ul>
+        <li><b>검술</b>연속 베기, 돌진 찌르기, 회전 베기, 승천 베기</li>
+        <li><b>이동</b>질주 가르기, 도약 내려찍기, 뒤로 흘리기</li>
+        <li><b>수비</b>방패 방어와 밀치기, 칼을 튕겨 내는 받아치기</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band wine" id="acp"><div class="in">
+  <h2>보스는 싸움이 끝날 때마다 나를 다시 읽습니다</h2>
+  <p class="lead">전투 중의 행동을 기록해 전술 에이전트에게 보내고, 돌아온 답으로 다음 보스의 공격 비중과 방어, 대사를 바꿉니다. 아래는 점프 공격 위주로 대주교를 쓰러뜨린 시험 플레이의 실제 결과입니다.</p>
+  <div class="flow">
+    <div>
+      <h3>전투 기록</h3>
+      <div class="m"><span>점프 공격 비율 <b>73%</b></span><i style="--w:73%;--c:#d8343a"></i></div>
+      <div class="m"><span>패링 성공률 <b>30%</b></span><i style="--w:30%"></i></div>
+      <div class="m"><span>근거리 체류 <b>64%</b></span><i style="--w:64%"></i></div>
+      <div class="m"><span>배후 대시 비율 <b>0%</b></span><i style="--w:0%"></i></div>
+    </div>
+    <div>
+      <h3>전술 에이전트</h3>
+      <p>기록을 ACP 형식의 JSON 메시지로 받아 두드러진 습관을 고르고, 허용된 범위 안에서 새 전술을 답합니다.</p>
+      <p>기본은 게임에 내장된 규칙 엔진입니다. OpenAI나 Gemini 키를 넣으면 언어 모델이 분석을 맡고, 응답에 실패하면 규칙 엔진이 이어받습니다.</p>
+    </div>
+    <div>
+      <h3>심판자의 변화</h3>
+      <div class="m"><span>승천 베기 비중 <b>1배에서 2.5배</b></span><i style="--w:71%;--c:#d8343a"></i></div>
+      <div class="m"><span>투구 방어력 <b>50%</b></span><i style="--w:50%;--c:#d8343a"></i></div>
+      <div class="m"><span>엇박자 확률 <b>48%</b></span><i style="--w:48%;--c:#d8343a"></i></div>
+      <p class="say">“네 도약의 정점을 안다. 그곳에 칼을 둘 것이다.”</p>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th scope="col">나의 습관</th><th scope="col">대주교의 대응</th><th scope="col">심판자의 대응</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">점프 공격만 한다</th><td data-l="대주교">대공 번개가 늘고 머리가 단단해진다</td><td data-l="심판자">승천 베기가 늘고 투구가 단단해진다</td></tr>
+      <tr><th scope="row">등 뒤로 자주 돌아간다</th><td data-l="대주교">후방 휩쓸기가 열린다</td><td data-l="심판자">회전 베기로 등 뒤까지 벤다</td></tr>
+      <tr><th scope="row">패링을 잘한다</th><td data-l="대주교">속임수 섬광으로 박자를 꼰다</td><td data-l="심판자">속임수 섬광으로 박자를 꼰다</td></tr>
+      <tr><th scope="row">3연타를 끝까지 고집한다</th><td data-l="대주교">맞으면서 버티다 폭발로 밀쳐 낸다</td><td data-l="심판자">연타 도중에 칼을 받아친다</td></tr>
+      <tr><th scope="row">멀리서 버틴다</th><td data-l="대주교">지면 융기와 투사체가 늘어난다</td><td data-l="심판자">질주와 돌진으로 거리를 지운다</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section class="band" id="keys"><div class="in">
+  <h2>키보드만 있으면 됩니다</h2>
+  <p class="lead">처음이라면 수련장부터 권합니다. 11단계로 기본기를 익힌 뒤, 두 보스의 공격을 하나씩 골라 반복해서 연습할 수 있습니다.</p>
+  <div class="moves">
+    <div><div class="spr" style="--r:0;--n:8;--t:.6s"></div><b>이동</b><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></div>
+    <div><div class="spr" style="--r:1;--n:4;--t:1s"></div><b>점프</b><kbd>Space</kbd><small>길게 누르면 높이 뛴다</small></div>
+    <div><div class="spr" style="--r:2;--n:2;--t:.2s"></div><b>대시</b><kbd>Shift</kbd> <kbd>V</kbd><small>지나가는 동안 다치지 않는다</small></div>
+    <div><div class="spr" style="--r:3;--n:16;--t:1.4s"></div><b>3연타</b><kbd>J</kbd> <kbd>Z</kbd><small>세 번째 찌르기가 가장 아프다</small></div>
+    <div><div class="spr" style="--r:4;--n:2;--t:.8s"></div><b>패링과 방어</b><kbd>K</kbd> <kbd>X</kbd><small>성공하면 다음 일격이 2.2배</small></div>
+    <div><div class="spr" style="--r:5;--n:3;--t:1.2s"></div><b>회복</b><kbd>E</kbd><small>성배는 한 라운드에 세 번</small></div>
+    <div><div class="spr" style="--r:6;--n:3;--t:.9s"></div><b>피의 기도</b><kbd>L</kbd> <kbd>C</kbd><small>열정을 써서 칼날을 날린다</small></div>
+    <div><div style="height:112px;display:grid;place-items:center"><svg width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#7a5a1e" d="M2 2h12v12H2z"/><path fill="#120c13" d="M3 3h10v10H3z"/><path fill="#e6c965" d="M5 5h2v6H5zM9 5h2v6H9z"/></svg></div><b>정지와 감시창</b><kbd>P</kbd> <kbd>Tab</kbd><small>보스의 현재 전술을 볼 수 있다</small></div>
+  </div>
+  <div class="signs">
+    <div><svg width="52" height="52" viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e6c965" d="M12 0h2v26h-2zM0 12h26v2H0z"/><path fill="#fff" d="M12 7h2v12h-2zM7 12h12v2H7zM11 11h4v4h-4z"/></svg><div><h3>금빛 섬광</h3><p>곧 공격이 닿는다. 지금 막으면 패링이다.</p></div></div>
+    <div><svg width="52" height="52" viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d8343a" d="M12 0h2v26h-2zM0 12h26v2H0z"/><path fill="#ff8a7a" d="M12 7h2v12h-2zM7 12h12v2H7zM11 11h4v4h-4z"/></svg><div><h3>붉은 섬광</h3><p>속임수다. 참았다가 뒤따르는 금빛 섬광에 막는다.</p></div></div>
+    <div><svg width="52" height="52" viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#6cc0e0" d="M12 0h2v26h-2zM0 12h26v2H0z"/><path fill="#fff" d="M12 7h2v12h-2zM7 12h12v2H7zM11 11h4v4h-4z"/></svg><div><h3>푸른 섬광</h3><p>심판자가 받아칠 자세다. 빛나는 동안에는 베지 않는다.</p></div></div>
+  </div>
+</div></section>
+
+<div class="cloth" aria-hidden="true"></div>
+<section class="band" id="run"><div class="in run">
+  <div>
+    <h2>설치 없이 실행합니다</h2>
+    <ol>
+      <li>이 저장소를 내려받습니다.</li>
+      <li><code>game.html</code>을 브라우저로 엽니다.</li>
+      <li><kbd>Enter</kbd>로 본편을, <kbd>T</kbd>로 수련장을 시작합니다.</li>
+    </ol>
+    <p>게임은 HTML 파일 하나로 되어 있고 빌드 과정이 없습니다. 캐릭터와 배경은 이미지 파일이 아니라 코드로 그립니다.</p>
+    <div class="go"><a class="btn" href="game.html">게임 시작</a></div>
+  </div>
+  <div>
+    <h2>AI 연결은 선택입니다</h2>
+    <p>키가 없어도 끝까지 즐길 수 있습니다. 언어 모델의 분석을 써 보려면 게임 위쪽의 ‘API 키 설정’에서 OpenAI나 Gemini 키를 입력합니다.</p>
+    <p>키는 지금 열어 둔 브라우저 탭에만 보관되고, 분석을 요청할 때 고른 회사의 API로만 전송됩니다. 공용 컴퓨터에서는 사용 후 탭을 닫아 주세요.</p>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="in">
+  <p>부경대학교 Advanced AI Agent Training Program, Team 02</p>
+  <p>Blasphemous에서 영감을 받은 비공식 오마주입니다. 원작의 그림과 소리는 사용하지 않았습니다.</p>
+</div></footer>
+</body>
+</html>
