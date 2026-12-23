@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch-path=src --watch-path=public --watch-path=data src/server.js",
-    "test": "node --test test/engine.test.js test/server.test.js test/victim.test.js"
+    "build:s3": "node scripts/build-s3.js",
+    "test": "node --test test/engine.test.js test/server.test.js test/victim.test.js test/acp.test.js"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",

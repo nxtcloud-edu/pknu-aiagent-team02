@@ -1,4 +1,5 @@
 // 게임 진행: 사무실 이동 → 통화 → 결과와 복습 → 결말과 크레딧
+import { api } from './api.js';
 import { T } from './kit.js';
 import { homes } from './homes.js';
 import { makeAirport, makeRoad, makeYard, studio } from './ending.js';
@@ -17,13 +18,6 @@ function el(tag, text = '', className = '') {
   node.textContent = text;
   if (className) node.className = className;
   return node;
-}
-
-async function api(path, body) {
-  const res = await fetch(path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
-  return data;
 }
 
 // ───────────── 화면 ─────────────

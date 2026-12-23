@@ -13,7 +13,18 @@ Node.js 22.9 이상이 필요합니다.
 
 ## AI 피해자 켜기
 
-설정이 없으면 정해진 대답이 나와 대화가 딱딱합니다. AI를 켜면 피해자가 통화 전체를 읽고 대답합니다. 둘 중 하나를 고르고 게임을 다시 실행합니다. 어느 쪽이든 키나 권한은 서버에만 있고, 플레이어의 브라우저로는 가지 않습니다.
+설정이 없으면 정해진 대답이 나와 대화가 딱딱합니다. AI를 켜면 피해자가 통화 전체를 읽고 대답합니다. 셋 중 하나를 고르고 게임을 다시 실행합니다. 어느 쪽이든 키나 권한은 서버에만 있고, 플레이어의 브라우저로는 가지 않습니다.
+
+**Kiro CLI, ACP로 연결 (내 PC에서 추천, 키 없음)**
+
+1. [Kiro CLI](https://kiro.dev/docs/getting-started/installation/)를 설치하고 `kiro-cli login`으로 로그인합니다.
+2. `.env` 파일에 한 줄을 넣습니다.
+
+```
+AI_PROVIDER=kiro
+```
+
+Kiro 크레딧을 씁니다. Kiro에는 도구를 주지 않아 파일이나 명령은 쓸 수 없고, Kiro가 남기는 통화 기록은 대답을 받을 때마다 지웁니다. 내 Kiro 계정으로 답하므로 여러 사람이 쓰는 공개 주소에는 쓰지 않습니다.
 
 **AWS Bedrock (배포할 때 추천, API 키 없음)**
 
@@ -35,7 +46,15 @@ AWS_REGION=us-east-1
 | `AI_DAILY_LIMIT` | 하루에 AI를 부르는 최대 횟수. 기본 300회, 한 판에 많으면 36회 |
 | `AI_MODEL` | 다른 모델을 쓸 때의 모델 ID |
 
-`.env`는 공유하지 마세요. AI를 켜면 입력한 멘트가 외부 AI(Claude)로 전송됩니다.
+`.env`는 공유하지 마세요. AI를 켜면 입력한 멘트가 외부 AI로 전송됩니다.
+
+## S3에 올리기 (서버 없이)
+
+```powershell
+npm run build:s3
+```
+
+`s3-site` 폴더가 생깁니다. 그 안의 파일을 모두 S3 버킷 맨 위에 올리면 `index.html`이 소개 페이지, `play/index.html`이 게임입니다. 판정은 브라우저에서 하고 AI 피해자는 빠집니다. 게임이나 `intro`를 고치면 다시 만들어 올립니다.
 
 ## 개발
 
@@ -53,6 +72,7 @@ npm test
 | `data/tactics.json` | 의심 단어와 점수 |
 | `src/engine.js` | 의심과 단계 판정 |
 | `src/victim.js` | AI 피해자 |
+| `src/acp.js` | ACP로 Kiro CLI 부르기 |
 | `public/looks.js` | 인물의 생김새 |
 | `src/server.js` | 웹 서버와 API |
 | `public/` | 3D 게임 화면 |

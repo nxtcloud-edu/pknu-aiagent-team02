@@ -1,4 +1,5 @@
 // AI 피해자: 통화 전체를 읽고 대사를 만든다. 점수, 단계, 결과는 engine.js의 규칙이 정한다.
+import { connectKiro } from './acp.js';
 import { cases } from './engine.js';
 
 const TIMEOUT = 12_000;
@@ -9,11 +10,14 @@ const UNSAFE = /https?:|www\.|\d[\d\s-]{6,}\d/;
 const PAID = /(?:보냈|송금했|이체했|입금했)(?:어|습니다)(?!요?\?)/;
 
 /**
- * Claude를 부르는 두 가지 길.
+ * AI를 부르는 세 가지 길.
+ * kiro: ACP로 이 컴퓨터에 로그인된 Kiro CLI를 부른다. 키가 필요 없다.
  * bedrock: AWS 서버의 권한(IAM 역할)으로 부른다. 키를 어디에도 넣지 않는다.
  * anthropic: 서버 환경변수의 API 키로 부른다.
  */
 const PROVIDERS = {
+  // 모델을 정하지 않으면 Kiro가 고른다.
+  kiro: { connect: async (options) => connectKiro(options) },
   bedrock: {
     model: 'global.anthropic.claude-opus-5-6',
     async connect({ apiKey, ...options }) {
@@ -42,7 +46,7 @@ const prompt = (c) => `당신은 보이스피싱 예방 게임에서 전화를 �
 
 대답하는 법
 - 상대가 방금 한 말에 먼저 반응합니다. 물었으면 답하고, 이름이나 소속, 금액을 말했으면 그 말을 받아서 이어 갑니다.
-- 실제 전화 통화처럼 짧게 말합니다. 보통 한두 문장이고, 놀랐을 때는 한마디로 끝나도 됩니다.
+- 실제 전화 통화처럼 짧게 말합니다. 보통 한두 문장이고, 놀랐을 때는 한마디로 끝나도 됩니다. 말버릇은 통화에서 한두 번만 쓰고, 같은 말로 시작하지 않습니다.
 - 통화 기록에서 이미 들은 것은 다시 묻지 않고, 자기가 한 말을 되풀이하지 않습니다. 앞뒤가 다르면 짚습니다.
 - 인사, 농담, 엉뚱한 말에도 그 사람답게 받아넘깁니다. 못 알아들었으면 무엇을 못 알아들었는지 되묻습니다.
 - 말로 한 대사만 씁니다. 지문, 따옴표, 이름표, 해설은 쓰지 않습니다.
@@ -69,7 +73,7 @@ const denied = (error) => [401, 403].includes(error.status) || /credentials/i.te
 
 /** 쓸 수 있는 설정이 없으면 null. 이때 게임은 정해진 대답으로 진행된다. */
 export function makeVictim({
-  provider = process.env.AI_PROVIDER === 'bedrock' ? 'bedrock' : 'anthropic',
+  provider = Object.hasOwn(PROVIDERS, process.env.AI_PROVIDER ?? '') ? process.env.AI_PROVIDER : 'anthropic',
   apiKey = process.env.ANTHROPIC_API_KEY,
   model = process.env.AI_MODEL || PROVIDERS[provider].model,
   dailyLimit = Number(process.env.AI_DAILY_LIMIT) || 300,

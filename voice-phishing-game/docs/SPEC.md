@@ -120,7 +120,7 @@ AI를 켜지 않으면 `src/reply.js`가 방금 들은 말의 뜻(소속 소개,
 
 ### AI 피해자
 
-- Claude(`claude-opus-5-6`)가 통화 전체를 읽고 피해자의 대사를 씁니다. 부르는 길은 AWS Bedrock(`AI_PROVIDER=bedrock`, 서버의 IAM 권한 사용)과 Claude API 키(`ANTHROPIC_API_KEY`) 두 가지입니다. 설정이 없으면 정해진 대답을 씁니다.
+- Claude(`claude-opus-5-6`)가 통화 전체를 읽고 피해자의 대사를 씁니다. 부르는 길은 ACP로 연결한 Kiro CLI(`AI_PROVIDER=kiro`, 내 PC의 로그인 사용, 모델은 Kiro가 고름), AWS Bedrock(`AI_PROVIDER=bedrock`, 서버의 IAM 권한 사용)과 Claude API 키(`ANTHROPIC_API_KEY`) 세 가지입니다. 설정이 없으면 정해진 대답을 씁니다.
 - AI는 피해자의 대사만 씁니다. 의심 점수, 단계, 송금, 통화 종료는 위 규칙이 정하고, AI에는 그 결과를 인물의 마음(끌려감, 의심, 알아챔, 송금함)으로 알려 줍니다.
 - 두 모드 모두 첫 대답부터 돈을 보내거나 끊는 마지막 말까지 AI가 씁니다.
 - 규칙이 송금으로 정하기 전에 돈을 보냈다고 하는 대답, 링크, 긴 숫자는 걸러 내고 정해진 대답으로 바꿉니다. 12초 안에 답이 없거나 오류가 나도 같습니다.
@@ -143,7 +143,7 @@ AI를 켜지 않으면 `src/reply.js`가 방금 들은 말의 뜻(소속 소개,
   ├─ API
   ├─ 판정 엔진 (src/engine.js) ← data/cases.json, data/tactics.json
   ├─ 정해진 대답 (src/reply.js)
-  └─ AI 피해자 (src/victim.js) → AWS Bedrock 또는 Claude API (설정했을 때만)
+  └─ AI 피해자 (src/victim.js) → Kiro CLI(ACP), AWS Bedrock 또는 Claude API (설정했을 때만)
 ```
 
 - **서버:** Node.js 22.9 이상, 패키지는 `@anthropic-ai/sdk`와 `@anthropic-ai/bedrock-sdk`
@@ -201,7 +201,7 @@ AI 피해자까지 쓰는 방법은 두 가지입니다. 이미지나 코드에�
 | 멘트 200자, 통화당 12마디, 요청 32KB 제한 | 적용 |
 | 정해진 화면 파일만 제공, 입력한 글은 글자로만 표시 | 적용 |
 | 외부 스크립트 차단(CSP), 관리자 권한 없는 컨테이너 | 적용 |
-| AI 사용 시 멘트를 외부 AI(Claude API 또는 AWS Bedrock)로 전송 | 시작 화면에 안내. Opus 5.6은 데이터를 30일 보관하는 조건으로 제공됨 |
+| AI 사용 시 멘트를 외부 AI(Kiro, Claude API 또는 AWS Bedrock)로 전송 | 시작 화면에 안내. Opus 5.6은 데이터를 30일 보관하는 조건으로 제공됨 |
 | API 키나 AWS 권한은 서버에만 두고 git과 Docker 이미지에서 제외 | 적용 |
 | 마이크 | 누를 때만 사용. 브라우저에 따라 음성이 브라우저 회사 서버로 전송됨 |
 | 이용자별 요청 횟수 제한 | **없음. AI를 켜고 공개하기 전에 필요** |

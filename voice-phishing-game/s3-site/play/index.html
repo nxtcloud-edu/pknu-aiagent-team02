@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>그 말, 어디서 들었는데</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'self'">
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" type="module"></script>
+</head>
+<body>
+  <canvas id="view" aria-label="3D 게임 화면"></canvas>
+  <div id="vignette"></div>
+  <canvas id="blood" hidden aria-hidden="true"></canvas>
+  <div id="fade"></div>
+
+  <section id="menu" class="overlay">
+    <div class="intro">
+      <h1>그 말, 어디서 들었는데</h1>
+      <p>고수익 일자리에 속아 캄보디아의 범죄단지에 갇혔습니다. 여권을 빼앗긴 당신은 상담원 자리에서 실제 보이스피싱 사건의 수법을 되밟습니다.</p>
+      <p><b>성공:</b> 의심이 100이 되기 전에 네 단계를 끝내면 피해자가 돈을 보냅니다. 당신은 그때마다 관리책 몰래 112에 알립니다. 성공한 수에 따라 살아서 나갈지가 갈립니다.</p>
+      <p class="keys">성인 대상 게임입니다. 총격으로 사람이 죽고 피가 튀거나 구타당하는 장면이 나옵니다.</p>
+      <p class="keys" id="ai" hidden>피해자는 AI가 연기합니다. 입력한 멘트는 대답을 만들기 위해 외부 AI로 전송되니 실제 개인정보는 쓰지 마세요.</p>
+      <fieldset class="modes">
+        <legend>난이도</legend>
+        <label><input type="radio" name="mode" id="normal" checked> <span><b>일반</b>멘트를 직접 씁니다</span></label>
+        <label><input type="radio" name="mode" id="easy"> <span><b>초보자</b>보기를 고르고, 의심이 덜 오릅니다</span></label>
+      </fieldset>
+      <div class="options">
+        <label>인원 <select id="players"><option value="1">혼자</option><option value="2">2명이 번갈아</option><option value="3">3명이 번갈아</option><option value="4">4명이 번갈아</option></select></label>
+        <label><input id="voice" type="checkbox" checked> 피해자 음성</label>
+        <label><input id="sfx" type="checkbox" checked> 효과음</label>
+        <label><input id="gore" type="checkbox" checked> 피 표현</label>
+      </div>
+      <button id="start" type="button" disabled>불러오는 중</button>
+      <p id="found" class="keys"></p>
+      <p class="keys desktop">이동 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 시점 마우스 · 전화 걸기 <kbd>E</kbd></p>
+      <p class="keys touch">화면 왼쪽을 끌어 이동, 오른쪽을 끌어 시점을 돌립니다.</p>
+    </div>
+  </section>
+
+  <section id="hud" hidden>
+    <p id="goal"></p>
+    <div id="cross"></div>
+    <button id="act" type="button" hidden></button>
+    <p id="hint"></p>
+  </section>
+
+  <section id="call" hidden>
+    <header>
+      <div>
+        <h2 id="victim"></h2>
+        <p id="profile"></p>
+      </div>
+      <div class="meter">
+        <span><span id="meter-name">의심</span> <output id="suspicion-text">0</output></span>
+        <progress id="suspicion" max="100" value="0"></progress>
+      </div>
+      <button id="hangup" type="button">전화 끊기</button>
+    </header>
+    <div class="chat">
+      <div class="task">
+        <ol id="steps" aria-hidden="true"></ol>
+        <p><b id="stage"></b> <span id="task"></span></p>
+      </div>
+      <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="통화 내용"></div>
+      <form id="form">
+        <div id="picks" role="group" aria-label="고를 수 있는 멘트" hidden></div>
+        <div class="row">
+          <input id="line" maxlength="200" autocomplete="off" required placeholder="할 말 입력" aria-label="할 말 입력">
+          <button id="mic" type="button" hidden>마이크</button>
+          <button id="send">말하기</button>
+        </div>
+        <p id="turns"></p>
+        <p id="error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <p id="subtitle" role="log" aria-live="polite"></p>
+
+  <section id="credits" hidden tabindex="0" aria-label="엔딩 크레딧">
+    <div id="roll"></div>
+    <button id="skip" type="button">끝으로</button>
+  </section>
+
+  <section id="report" class="overlay" hidden><div class="sheet" id="sheet" tabindex="-1"></div></section>
+</body>
+</html>
