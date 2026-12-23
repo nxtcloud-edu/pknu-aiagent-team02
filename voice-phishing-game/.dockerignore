@@ -1,0 +1,8 @@
+node_modules
+.git
+.claude
+test
+docs
+*.md
+*.bat
+.env*

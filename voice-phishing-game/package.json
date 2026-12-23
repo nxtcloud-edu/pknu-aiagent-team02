@@ -1,0 +1,17 @@
+{
+  "name": "voice-phishing-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch-path=src --watch-path=public --watch-path=data src/server.js",
+    "test": "node --test test/engine.test.js test/server.test.js test/victim.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0"
+  }
+}
