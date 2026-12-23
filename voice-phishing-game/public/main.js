@@ -94,6 +94,8 @@ const pads = new Map();
 let stick = { x: 0, y: 0 };
 let target;
 let leaving = false; // 문 앞에서 문을 보고 있다
+let inReach = false; // 관리책이 주먹이 닿는 곳에 있다
+let blows = 0; // 이번 판에 관리책을 때린 횟수
 let stride = 0;
 
 addEventListener('keydown', (e) => {
@@ -166,16 +168,21 @@ function walk(dt) {
 
   target = office.desks.filter((d) => !d.done && d.stand.distanceTo(me.pos) < 1.35).sort((a, b) => a.stand.distanceTo(me.pos) - b.stand.distanceTo(me.pos))[0];
   leaving = !target && Math.abs(me.pos.x) < 0.8 && me.pos.z > 4.1 && Math.cos(me.yaw) < -0.6;
-  $('act').hidden = !target && !leaving;
+  const [dx, dz] = [office.boss.position.x - me.pos.x, office.boss.position.z - me.pos.z];
+  const near = Math.hypot(dx, dz);
+  inReach = !target && !leaving && near < 1.5 && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / near > 0.75;
+  $('act').hidden = !target && !leaving && !inReach;
   if (leaving) {
     $('act').textContent = touch ? '문 열고 나가기' : 'E  문 열고 나가기';
     if (me.pos.z > office.bounds[3] - 0.03) return leave(); // 그대로 걸어 나가려 할 때
   } else if (target) $('act').textContent = touch ? `${target.file.victim}에게 전화 걸기` : `E  ${target.file.victim}에게 전화 걸기`;
+  else if (inReach) $('act').textContent = `${touch ? '' : 'E  '}관리책 ${blows ? '또 ' : ''}때리기`;
   $('hint').textContent = touch || document.pointerLockElement === view ? '' : '화면을 클릭하면 마우스로 둘러볼 수 있습니다. Esc로 해제합니다.';
 }
 $('act').addEventListener('click', act);
 function act() {
   if (leaving) leave();
+  else if (inReach) punch();
   else if (target) dial(target);
 }
 
@@ -259,6 +266,7 @@ function updateCall() {
   $('suspicion-text').textContent = easy ? `${done}% (의심 ${suspicion})` : `${suspicion} / 100`;
   $('stage').textContent = `${Math.min((state?.stage ?? 0) + 1, 4)}단계 ${stage.name}`;
   $('task').textContent = stage.task;
+  $('steps').replaceChildren(...file.stages.map((_, i) => el('li', '', i < (state?.stage ?? 0) ? 'done' : i === (state?.stage ?? 0) ? 'now' : '')));
   $('turns').textContent = `${players() > 1 ? `${speaker(lines.length)} 차례 · ` : ''}${file.maxTurns - lines.length}마디 남음`;
   showPicks();
 }
@@ -476,7 +484,13 @@ function openReport() {
   const next = el('button', results.length < files.length ? '사무실로 돌아가기' : '밤이 된다');
   next.type = 'button';
   next.addEventListener('click', () => (results.length < files.length ? backToOffice(true) : ending()), { once: true });
-  end.append(el('h2', sent ? '송금 성공' : '송금 실패'), el('p', sent ? `신고로 되찾은 돈 ${won(file.loss)}` : '의심이 100이 되기 전에 네 단계를 끝내면 피해자가 돈을 보냅니다.', sent ? 'good' : 'hit'), next);
+  const stats = el('dl', '', 'stats');
+  for (const [name, value] of [['넘은 단계', `${state.stage} / ${file.stages.length}`], ['의심', `${state.suspicion} / 100`], ['내가 한 말', `${state.transcript.length}마디`]]) {
+    const cell = el('div');
+    cell.append(el('dt', name), el('dd', value));
+    stats.append(cell);
+  }
+  end.append(stats, el('p', sent ? `신고로 되찾은 돈 ${won(file.loss)}` : '의심이 100이 되기 전에 네 단계를 끝내면 피해자가 돈을 보냅니다.', sent ? 'good' : 'hit'), next);
 
   $('sheet').replaceChildren(
     el('div', `${file.file} · ${file.type}`, 'soft'), el('h1', title), el('p', text), end,
@@ -502,6 +516,8 @@ async function backToOffice(finished = false) {
   mode = 'busy';
   await fade(() => {
     subtitle('');
+    office.settle();
+    $('blood').hidden = true;
     window.speechSynthesis?.cancel();
     if (current) {
       me.pos.copy(current.desk.stand).setY(1.62);
@@ -528,9 +544,14 @@ async function backToOffice(finished = false) {
 // 돈을 받아 낸 사건 수로 결말이 갈린다. 초보자와 일반 모드가 같다. 주인공은 돈을 받을 때마다 몰래 112에 알린다.
 const PURGE_CHANCE = 0.5; // 한 번 귀국한 뒤 다시 세 건을 성공하면 증거인멸로 끝날 확률
 const RECAPTURE_CHANCE = 0.5; // 두 건을 성공했을 때 붙잡혀 돌아올 확률
+// 브라우저에만 남긴다. 저장할 수 없으면 매번 처음으로 본다.
+const store = {
+  get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장 안 함 */ } },
+};
 const memory = {
-  get cleared() { try { return localStorage.getItem('cleared') === '1'; } catch { return false; } },
-  clear() { try { localStorage.setItem('cleared', '1'); } catch { /* 저장할 수 없으면 매번 처음으로 본다. */ } },
+  get cleared() { return store.get('cleared') === 1; },
+  clear() { store.set('cleared', 1); },
 };
 const cutTo = (name, seconds) => setFov(set.cut(name, seconds));
 async function say(text, ms) {
@@ -597,14 +618,72 @@ async function shootAll(count) {
   await wait(4200);
 }
 
-// 숨은 결말: 문으로 나가려 하면 그 자리에서 쏜다.
-async function leave() {
+/** 조작을 멈추고 장면을 시작한다. */
+function freeze() {
   mode = 'busy';
-  leaving = false;
+  leaving = inReach = false;
   document.exitPointerLock?.();
   keys.clear();
   stick = { x: 0, y: 0 };
   show();
+}
+/** look을 본 채 옆으로 쓰러진다. */
+function collapse(eye, look) {
+  const falling = fly(new T.Vector3(eye.x - 0.1, 0.16, eye.z - 0.25), new T.Vector3(look.x, 0.5, look.z), 0.75);
+  flight.q1.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 1.25));
+  return falling;
+}
+// 관리책을 때린다. 처음에는 경비에게 맞고 자리로 돌아오고, 두 번째는 숨은 결말이다.
+async function punch() {
+  freeze();
+  subtitle('');
+  blows += 1;
+  const last = blows > 1;
+  const { eye, face: jaw, floor, guard } = office.startFight(me.pos);
+  await fly(eye, jaw, 0.35);
+  office.jab();
+  await wait(160);
+  office.knock(last);
+  sound.thud();
+  await wait(last ? 1500 : 700);
+  if (last) {
+    await fly(eye, floor, 0.6);
+    await say('상담원: 열쇠. 열쇠 어디 있어.', 2600);
+    office.callGuard(guard, true);
+    await say('경비: ឈប់! (멈춰!)', 700);
+    await fly(eye, guard, 0.45);
+    await wait(500);
+    subtitle('');
+    office.guardFire();
+    sound.shot();
+    splatter(1.3);
+    await collapse(eye, guard);
+    await wait(2600);
+    return finish('assault');
+  }
+  await say('관리책: …지금 나 친 거야?', 1900);
+  office.callGuard(guard, false);
+  subtitle('');
+  await fly(eye, guard, 0.4);
+  for (let i = 0; i < 2; i++) {
+    office.strike();
+    await wait(420);
+    sound.thud();
+    splatter(i ? 0.15 : 0.3);
+    if (!i) await collapse(eye, guard);
+    await wait(500);
+  }
+  await say('관리책: 손은 놔둬. 전화는 걸어야 하니까.', 3000);
+  me.pos.set(0, 1.62, 4.3);
+  me.yaw = me.pitch = 0;
+  await backToOffice();
+  subtitle('관리책: 한 번만 더 손대 봐. 그때는 이걸로 안 끝나.', 6);
+  barkAt = clock + 16;
+}
+
+// 숨은 결말: 문으로 나가려 하면 그 자리에서 쏜다.
+async function leave() {
+  freeze();
   const eye = me.pos.clone();
   office.setTrap(new T.Vector3(eye.x - 0.05, 0, eye.z - 1.9));
   flight.on = true; // 돌아보기 전까지 시선을 붙잡아 둔다.
@@ -617,10 +696,7 @@ async function leave() {
   office.fire();
   sound.shot();
   splatter(1.3);
-  const floor = new T.Vector3(eye.x - 0.1, 0.16, eye.z - 0.25);
-  const falling = fly(floor, new T.Vector3(eye.x, 0.5, eye.z - 1.9), 0.75);
-  flight.q1.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 1.25));
-  await falling;
+  await collapse(eye, new T.Vector3(eye.x, 0, eye.z - 1.9));
   await wait(2600);
   await finish('door');
 }
@@ -732,8 +808,16 @@ const EPILOGUE = {
   recaptured: ['다시 닫힌 문', '전화는 끝내 연결되지 않았고, 담장 밖의 시간은 삼십 분이 전부였다.', '상담원은 이튿날 아침 같은 자리에서 다시 전화기를 들었다.'],
   rescue: ['귀국', '세 건의 제보가 단지의 위치를 알렸다.', '상담원은 살아서 대한민국으로 돌아왔고, 조사에서 아는 것을 모두 말했다.'],
   door: ['문 앞', '문은 처음부터 잠겨 있지 않았다.', '나가려던 사람은 있었지만, 나간 사람은 없었다.'],
+  assault: ['두 번째 주먹', '관리책은 이틀 뒤에 다시 출근했다.', '빈자리에는 다음 사람이 앉았고, 벽에는 새 경고문이 붙었다.'],
   purge: ['증거인멸', '제보는 모두 사실이었다.', '경찰은 조금 늦었고, 제보한 사람은 남아 있지 않았다.'],
 };
+const foundEndings = () => Object.keys(EPILOGUE).filter((name) => store.get('endings')?.includes?.(name));
+/** 시작 화면: 지금까지 본 결말. 못 본 것은 이름을 숨긴다. */
+function showFound() {
+  const found = foundEndings();
+  $('found').hidden = !found.length;
+  $('found').textContent = `본 결말 ${found.length}/${Object.keys(EPILOGUE).length}: ${found.map((name) => EPILOGUE[name][0]).join(', ')}`;
+}
 function pickEnding() {
   const tips = results.filter((r) => r.sent).length;
   if (tips === 2) return Math.random() < RECAPTURE_CHANCE ? 'recaptured' : 'escape';
@@ -761,7 +845,7 @@ async function finish(name) {
   await fade(() => {
     set = null;
     flight.on = false;
-    office.setTrap(null);
+    office.settle();
     subtitle('');
     $('blood').hidden = true;
     rollCredits(name);
@@ -772,6 +856,7 @@ let rolling = false; // 크레딧이 저절로 올라가는 중
 let rolled = 0;
 function rollCredits(name) {
   mode = 'credits';
+  store.set('endings', [...new Set([...foundEndings(), name])]);
   const saved = results.reduce((sum, r) => sum + (r.sent ? r.file.loss : 0), 0);
   const total = files.reduce((sum, f) => sum + f.loss, 0);
   const block = (...parts) => { const node = el('div', '', 'block'); node.append(...parts); return node; };
@@ -784,10 +869,13 @@ function rollCredits(name) {
   const again = el('button', '처음부터 다시 하기');
   again.type = 'button';
   again.addEventListener('click', restart, { once: true });
+  const home = el('button', '시작 화면으로 (모드·인원 바꾸기)', 'plain');
+  home.type = 'button';
+  home.addEventListener('click', toMenu, { once: true });
 
   $('roll').replaceChildren(
     block(el('p', EPILOGUE[name][1]), el('p', EPILOGUE[name][2])),
-    block(el('h1', '그 말, 어디서 들었는데'), el('p', `${name === 'door' ? '숨은 결말' : '결말'}: ${EPILOGUE[name][0]}`)),
+    block(el('h1', '그 말, 어디서 들었는데'), el('p', `${['door', 'assault'].includes(name) ? '숨은 결말' : '결말'}: ${EPILOGUE[name][0]}`), el('p', `지금까지 본 결말 ${foundEndings().length}/${Object.keys(EPILOGUE).length}`, 'soft')),
     block(el('h2', '콜센터'),
       ...cast.agents.slice(0, players()).map((picture, i) => person(picture, '상담원', players() > 1 ? `${i + 1}번, 한국인` : '나, 한국인')),
       person(cast['관리책'], '관리책', '한국인'), person(cast['경비'], '경비', '캄보디아인')),
@@ -799,7 +887,7 @@ function rollCredits(name) {
     block(el('h2', '이런 전화를 받았다면'), el('p', '끊고, 다른 전화기로, 직접 찾은 번호에 확인합니다.'), help, abroad),
     block(el('h2', '자료'), el('p', '금융감독원 소비자경보, 외교부 국정감사 보고, 언론 보도'), el('p', '등장인물은 모두 가상의 인물입니다.')),
     block(el('h2', '3D'), el('p', 'Three.js')),
-    block(again),
+    block(again, home),
   );
   show('credits');
   sound.credits();
@@ -813,12 +901,43 @@ $('skip').addEventListener('click', () => {
   $('credits').scrollTop = $('credits').scrollHeight;
 });
 
-function restart() {
+function reset() {
   results = [];
+  blows = 0;
   office.desks.forEach((d) => { d.done = false; });
   me.pos.set(0, 1.62, 4.3);
+}
+/** 피해자를 AI가 맡고 있을 때만 안내를 보인다. */
+async function showAi() {
+  $('ai').hidden = !(await api('/api/health')).ai;
+}
+function toMenu() {
+  reset();
+  showAi().catch(() => {}); // 연결이 끊겼으면 앞서 보이던 안내를 그대로 둔다.
+  return fade(() => {
+    me.yaw = me.pitch = 0;
+    setFov(68);
+    refreshOffice();
+    showFound();
+    show('menu');
+    mode = 'menu';
+    $('start').focus({ preventScroll: true });
+  });
+}
+function restart() {
+  reset();
   backToOffice().then(() => { me.yaw = 0; });
 }
+
+// 고른 설정은 다음에 열 때도 그대로 둔다.
+const SETTINGS = ['normal', 'easy', 'voice', 'sfx', 'gore'];
+function loadSettings() {
+  const saved = store.get('settings') ?? {};
+  for (const id of SETTINGS) if (typeof saved[id] === 'boolean') $(id).checked = saved[id];
+  if ([...$('players').options].some((o) => o.value === saved.players)) $('players').value = saved.players;
+  setMuted(!$('sfx').checked);
+}
+$('menu').addEventListener('change', () => store.set('settings', { players: $('players').value, ...Object.fromEntries(SETTINGS.map((id) => [id, $(id).checked])) }));
 
 $('start').addEventListener('click', () => {
   wake();
@@ -880,13 +999,13 @@ function frame(now) {
     camera.position.set(Math.sin(clock * 0.12) * 0.9 - 0.4, 1.55, 4.2);
     camera.lookAt(-1.4 + Math.sin(clock * 0.09) * 0.6, 1.15, -1);
   }
+  office.fist.position.copy(camera.position);
+  office.fist.quaternion.copy(camera.quaternion);
   renderer.render(office.scene, camera);
 }
 
 try {
   files = await api('/api/cases');
-  const { ai } = await api('/api/health');
-  $('ai').hidden = !ai;
   cast.agents = AGENTS.map((look) => face(portrait(studio(look))));
   cast['관리책'] = face(portrait(studio(BOSS)));
   cast['경비'] = face(portrait(studio(GUARD)));
@@ -894,6 +1013,9 @@ try {
   cast['어머니'] = face(portrait(studio(MOTHER)));
   office = makeOffice(files);
   refreshOffice();
+  loadSettings();
+  showFound();
+  await showAi();
   $('start').disabled = false;
   $('start').textContent = '콜센터로 들어가기';
   requestAnimationFrame(frame);

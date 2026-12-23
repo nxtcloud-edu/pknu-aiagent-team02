@@ -474,7 +474,10 @@ export function makePerson(look) {
         a.add(root.gun);
       }
       if (look.handset && s === 1) a.add(group([box(0.07, 0.012, 0.145, mat('#0d0e11', { roughness: 0.25 }), 0.03, -0.6, 0.11, 0.004), box(0.062, 0.004, 0.13, glow('#a9cdf2', 1.6), 0.03, -0.592, 0.11, 0.001)]));
-      if (look.baton && s === 1) a.add(limb([0.035, -0.57, -0.02], [0.035, -0.6, 0.62], 0.017, mat('#17130f', { roughness: 0.6 })));
+      if (look.baton && s === 1) {
+        root.baton = limb([0.035, -0.57, -0.02], [0.035, -0.6, 0.62], 0.017, mat('#17130f', { roughness: 0.6 }));
+        a.add(root.baton);
+      }
       body.add(a, l);
       legs.push({ a, l, s });
     }

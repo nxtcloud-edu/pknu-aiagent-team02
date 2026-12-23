@@ -58,12 +58,12 @@ export const createApp = ({ victim = null } = {}) =>
   createServer(async (req, res) => {
     try {
       const path = req.url.split('?')[0];
-      if (req.method === 'GET' && path === '/api/health') return send(res, 200, { ok: true, ai: Boolean(victim) });
+      if (req.method === 'GET' && path === '/api/health') return send(res, 200, { ok: true, ai: Boolean(victim?.ready()) });
       if (req.method === 'GET' && path === '/api/cases') return send(res, 200, listCases());
       if (req.method === 'POST' && path === '/api/play') {
         const { caseId, lines, replies, hangup, easy } = await readJson(req);
         const state = play(caseId, lines, { hangup: hangup === true, easy: easy === true });
-        if (victim && state.status === 'talking' && lines.length && !(easy === true && state.transcript.at(-1).led)) {
+        if (victim && lines.length && state.status !== 'hungup') {
           const last = state.transcript.at(-1);
           last.victim = (await victim(caseId, state, pastReplies(replies, lines.length - 1))) ?? last.victim;
         }
@@ -91,7 +91,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const victim = makeVictim();
   const app = createApp({ victim }).listen(port, host, () => {
     console.log(`게임 주소: http://localhost:${port}`);
-    console.log(victim ? '피해자 대답: AI' : '피해자 대답: 정해진 대답 (.env에 ANTHROPIC_API_KEY를 넣으면 AI로 바뀝니다)');
+    victim?.check();
+    console.log(victim ? '피해자 대답: AI (연결되지 않으면 정해진 대답)' : '피해자 대답: 정해진 대답 (AI를 켜는 방법은 README.md에 있습니다)');
   });
   app.on('error', (error) => {
     console.error(error.code === 'EADDRINUSE' ? `${port}번 포트를 이미 쓰고 있습니다.` : error);

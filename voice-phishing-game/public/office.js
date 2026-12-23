@@ -1,6 +1,7 @@
 // 불법 콜센터 사무실
 import { T, ball, box, canvasPlane, cyl, glow, grime, group, limb, makePerson, mat, plane, write } from './kit.js';
-import { BOSS, CLERKS, GUARD } from './looks.js';
+import { swingAt } from './ending.js';
+import { AGENTS, BOSS, CLERKS, GUARD } from './looks.js';
 
 const W = 13;
 const D = 11;
@@ -256,6 +257,7 @@ export function makeOffice(files) {
 
   // 관리책
   const boss = makePerson({ ...BOSS, pose: 'stand' });
+  boss.rotation.order = 'YXZ'; // 바라보는 쪽을 기준으로 뒤로 넘어가게
   add(boss);
 
   // 연기
@@ -274,25 +276,71 @@ export function makeOffice(files) {
   add(smoke);
 
   // 두 번 실패하면 문 앞에 서는 경비
-  const guard = makePerson({ ...GUARD, pose: 'stand' });
-  guard.position.set(1.15, 0, D / 2 - 0.75);
-  guard.rotation.y = Math.PI + 0.25;
+  const guard = makePerson({ ...GUARD, pose: 'stand', baton: true });
+  const post = () => {
+    guard.position.set(1.15, 0, D / 2 - 0.75);
+    guard.rotation.y = Math.PI + 0.25;
+    guard.gun.visible = true;
+    guard.baton.visible = false;
+  };
+  post();
   guard.visible = false;
   add(guard);
+
+  // 내 주먹. 카메라를 따라다닌다.
+  const { skin, top } = AGENTS[0];
+  const knuckles = ball(0.055, mat(skin, { roughness: 0.6 }), 0, 0, 0);
+  knuckles.scale.set(1, 0.85, 0.95);
+  const hand = group([knuckles, limb([0, -0.01, 0.03], [0.07, -0.1, 0.24], 0.034, mat(skin)), limb([0.06, -0.085, 0.2], [0.2, -0.28, 0.55], 0.052, mat(top, { roughness: 0.95 })),
+    ...[-1, 0, 1, 2].map((i) => limb([(i - 0.5) * 0.024, 0.026, -0.036], [(i - 0.5) * 0.024, -0.022, -0.05], 0.0135, mat(skin)))]);
+  const fist = group([hand]);
+  fist.visible = false;
+  add(fist);
 
   let walked = 0;
   const flash = new T.PointLight('#ffd08a', 0, 8, 1.4);
   add(flash);
   let trap = null; // 문으로 나가려는 사람을 쏠 때: { at, kick }
+  let fight = null; // 관리책을 때렸을 때: { side, from, to, moved, jab, hit, down, swing, bang, aim }
   boss.gun.visible = false;
   return {
-    scene, desks, boss, colliders, drawBoard,
+    scene, desks, boss, fist, colliders, drawBoard,
     bounds: [-W / 2 + 0.35, W / 2 - 0.35, -D / 2 + 0.35, D / 2 - 0.35],
     door: new T.Vector3(0, 1.62, D / 2),
-    /** 관리책이 at에 나타나 총을 겨눈다. null이면 다시 순찰한다. */
+    /** 관리책이 at에 나타나 총을 겨눈다. */
     setTrap(at) {
-      trap = at && { at, kick: 0 };
-      boss.gun.visible = Boolean(at);
+      trap = { at, kick: 0 };
+      boss.gun.visible = true;
+    },
+    /** 관리책이 돌아보며 물러선다. 내가 설 자리와 경비가 나타날 자리를 돌려준다. */
+    startFight(from) {
+      const side = from.x < boss.position.x ? -1 : 1;
+      const x = T.MathUtils.clamp(boss.position.x, -3.6, 3.6); // 벽 쪽에도 경비가 설 자리를 남긴다
+      const { z } = boss.position;
+      fight = { side, from: boss.position.x, to: x, moved: 0, jab: 1, hit: -1, down: false, swing: 1, bang: 0, aim: 0 };
+      return { eye: new T.Vector3(x + side * 0.92, 1.62, z), face: new T.Vector3(x, 1.52, z), floor: new T.Vector3(x - side * 0.95, 0.2, z), guard: new T.Vector3(x + side * 2.12, 1.45, z) };
+    },
+    /** 주먹을 뻗는다. 0.16초 뒤에 닿는다. */
+    jab() { fight.jab = 0; },
+    knock(down) { Object.assign(fight, { hit: 0, down }); },
+    /** 경비가 내 뒤에 와 있다. */
+    callGuard(at, armed) {
+      guard.position.set(at.x, 0, at.z);
+      guard.rotation.y = -fight.side * Math.PI / 2;
+      guard.gun.visible = armed;
+      guard.baton.visible = !armed;
+      guard.visible = true;
+      fight.aim = armed ? 1 : 0;
+    },
+    /** 몽둥이를 치켜들었다 내려친다. 0.42초 뒤에 맞는다. */
+    strike() { fight.swing = 0; },
+    guardFire() { fight.bang = 1; flash.position.set(guard.position.x - fight.side * 0.7, 1.4, guard.position.z + 0.2); },
+    /** 모두 제자리로 돌린다. */
+    settle() {
+      trap = fight = null;
+      boss.gun.visible = fist.visible = false;
+      boss.rotation.x = 0;
+      post();
     },
     fire() { trap.kick = 1; flash.position.copy(trap.at).add(new T.Vector3(0.2, 1.4, 0.8)); },
     setGuard(on) { guard.visible = on; },
@@ -306,12 +354,29 @@ export function makeOffice(files) {
       leds.forEach((led, i) => { led.visible = Math.sin(t * (3 + (i % 7)) + i * 1.7) > -0.35; });
       desks.forEach(({ desk, done }, i) => { desk.phone.led.visible = !done && Math.sin(t * 5 + i) > 0; });
       clerks.forEach((p, i) => p.animate(t + i * 9, dt, { talking: Math.sin(t * 0.5 + i * 2) > -0.2, doubt: 0.25 }));
-      flash.intensity = trap ? trap.kick * 60 : 0;
+      flash.intensity = (trap?.kick ?? fight?.bang ?? 0) * 60;
       if (trap) {
         trap.kick = Math.max(0, trap.kick - dt * 9);
         boss.position.copy(trap.at);
         boss.rotation.y = -0.2; // 총 든 팔이 상대를 향하게
         boss.animate(t, dt, { doubt: 0.9, aim: 1, kick: trap.kick });
+      } else if (fight) {
+        const f = fight;
+        f.moved = Math.min(1, f.moved + dt / 0.35);
+        f.jab = Math.min(1, f.jab + dt / 0.5);
+        f.swing = Math.min(1, f.swing + dt / 0.9);
+        f.bang = Math.max(0, f.bang - dt * 9);
+        if (f.hit >= 0) f.hit += dt;
+        const reel = f.hit < 0 ? 0 : Math.min(1, f.hit * 10) * Math.exp(-f.hit * 1.7);
+        const drop = f.down ? Math.min(1, f.hit / 0.8) ** 2 : 0;
+        boss.position.set(T.MathUtils.lerp(f.from, f.to, f.moved) - f.side * (f.hit < 0 ? 0 : 0.16 * Math.min(1, f.hit * 6)), 0.13 * drop, boss.position.z);
+        boss.rotation.y += (f.side * Math.PI / 2 - boss.rotation.y) * Math.min(1, dt * 14);
+        boss.rotation.x = f.down ? -drop * Math.PI / 2 : -0.62 * reel;
+        boss.animate(t, dt, f.down ? { fear: 0.3 } : { doubt: 0.95, gaze: 0.9 * reel });
+        // 0.16초에 가장 멀리 뻗는다
+        const reach = f.jab < 0.32 ? (f.jab / 0.32) ** 2 : 1 - ((f.jab - 0.32) / 0.68) ** 0.7;
+        fist.visible = f.jab < 1;
+        hand.position.set(0.3 - 0.25 * reach, -0.42 + 0.42 * reach, -0.32 - 0.4 * reach);
       } else {
         walked += dt * 0.55;
         const lap = walked % 18;
@@ -320,7 +385,7 @@ export function makeOffice(files) {
         boss.rotation.y = right ? Math.PI / 2 : -Math.PI / 2;
         boss.animate(t, dt, { walk: 1, doubt: 0.6, gaze: right ? -0.5 : 0.5 });
       }
-      if (guard.visible) guard.animate(t + 2, dt, { doubt: 0.6 });
+      if (guard.visible) guard.animate(t + 2, dt, fight ? { doubt: 0.9, aim: fight.aim, kick: fight.aim ? fight.bang : swingAt(fight.swing) * 4 } : { doubt: 0.6 });
       smoke.rotation.y = t * 0.008;
     },
   };

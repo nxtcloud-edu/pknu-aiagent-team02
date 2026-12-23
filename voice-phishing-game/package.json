@@ -12,6 +12,7 @@
     "test": "node --test test/engine.test.js test/server.test.js test/victim.test.js"
   },
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.4.2",
     "@anthropic-ai/sdk": "^1.24.0"
   }
 }

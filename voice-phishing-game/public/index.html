@@ -17,17 +17,22 @@
     <div class="intro">
       <h1>그 말, 어디서 들었는데</h1>
       <p>고수익 일자리에 속아 캄보디아의 범죄단지에 갇혔습니다. 여권을 빼앗긴 당신은 상담원 자리에서 실제 보이스피싱 사건의 수법을 되밟습니다.</p>
-      <p>멘트는 직접 씁니다. 피해자가 들어본 말이면 의심이 쌓이고, 100이 되면 전화를 끊어 실패합니다. 그 전에 네 단계를 모두 끝내면 피해자가 돈을 보내 성공합니다. 당신은 돈이 넘어갈 때마다 관리책 몰래 112에 알리고, 성공한 수에 따라 살아서 나갈지가 갈립니다. 초보자 모드에서는 보기마다 실제 사건과의 일치도(%)가 나오고, 성공 조건과 결말은 같습니다.</p>
+      <p><b>성공:</b> 의심이 100이 되기 전에 네 단계를 끝내면 피해자가 돈을 보냅니다. 당신은 그때마다 관리책 몰래 112에 알립니다. 성공한 수에 따라 살아서 나갈지가 갈립니다.</p>
       <p class="keys">성인 대상 게임입니다. 총격으로 사람이 죽고 피가 튀거나 구타당하는 장면이 나옵니다.</p>
-      <p class="keys" id="ai" hidden>피해자는 AI가 연기합니다. 입력한 멘트는 대답을 만들기 위해 Anthropic의 Claude로 전송되니 실제 개인정보는 쓰지 마세요.</p>
+      <p class="keys" id="ai" hidden>피해자는 AI가 연기합니다. 입력한 멘트는 대답을 만들기 위해 외부 AI(Claude)로 전송되니 실제 개인정보는 쓰지 마세요.</p>
+      <fieldset class="modes">
+        <legend>난이도</legend>
+        <label><input type="radio" name="mode" id="normal" checked> <span><b>일반</b>멘트를 직접 씁니다</span></label>
+        <label><input type="radio" name="mode" id="easy"> <span><b>초보자</b>보기를 고르고, 의심이 덜 오릅니다</span></label>
+      </fieldset>
       <div class="options">
         <label>인원 <select id="players"><option value="1">혼자</option><option value="2">2명이 번갈아</option><option value="3">3명이 번갈아</option><option value="4">4명이 번갈아</option></select></label>
         <label><input id="voice" type="checkbox" checked> 피해자 음성</label>
         <label><input id="sfx" type="checkbox" checked> 효과음</label>
-        <label><input id="easy" type="checkbox"> 초보자 모드</label>
         <label><input id="gore" type="checkbox" checked> 피 표현</label>
       </div>
       <button id="start" type="button" disabled>불러오는 중</button>
+      <p id="found" class="keys"></p>
       <p class="keys desktop">이동 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 시점 마우스 · 전화 걸기 <kbd>E</kbd></p>
       <p class="keys touch">화면 왼쪽을 끌어 이동, 오른쪽을 끌어 시점을 돌립니다.</p>
     </div>
@@ -53,7 +58,10 @@
       <button id="hangup" type="button">전화 끊기</button>
     </header>
     <div class="chat">
-      <p class="task"><b id="stage"></b> <span id="task"></span></p>
+      <div class="task">
+        <ol id="steps" aria-hidden="true"></ol>
+        <p><b id="stage"></b> <span id="task"></span></p>
+      </div>
       <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="통화 내용"></div>
       <form id="form">
         <div id="picks" role="group" aria-label="고를 수 있는 멘트" hidden></div>

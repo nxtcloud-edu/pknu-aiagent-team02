@@ -280,7 +280,7 @@ export function makeYard(count, { raid = false, beat = false, gore = true } = {}
 }
 
 /** 팔을 드는 각도(라디안). 천천히 치켜들었다가 빠르게 내려친다. */
-const swingAt = (k) => (k < 0.36 ? 2.7 * Math.sin((k / 0.36) * (Math.PI / 2)) : k < 0.47 ? 2.7 - ((k - 0.36) / 0.11) * 1.9 : 0.8 * (1 - (k - 0.47) / 0.53));
+export const swingAt = (k) => (k < 0.36 ? 2.7 * Math.sin((k / 0.36) * (Math.PI / 2)) : k < 0.47 ? 2.7 - ((k - 0.36) / 0.11) * 1.9 : 0.8 * (1 - (k - 0.47) / 0.53));
 
 /** 담장을 넘은 뒤의 국경 도로. chase: 승합차가 뒤쫓아 와 붙잡는다. */
 export function makeRoad({ chase = false } = {}) {
